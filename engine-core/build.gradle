@@ -1,0 +1,55 @@
+// Unity Mobile Engine — pure Java runtime (no Android dependencies).
+// Contains math, scene graph, graphics data, animation and utilities.
+plugins {
+    id 'java-library'
+}
+
+group = 'com.unitymobile'
+version = '1.0.0'
+description = 'Unity Mobile Engine — pure Java engine core (math, scene graph, animation, assets)'
+
+java {
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+    // The bundled JBox2D physics sources are vendored third-party code — keep lint quiet.
+    options.compilerArgs += ['-nowarn']
+}
+
+jar {
+    archiveBaseName = 'unitymobile-engine'
+    manifest {
+        attributes(
+            'Implementation-Title': 'Unity Mobile Engine Core',
+            'Implementation-Version': project.version,
+            'Implementation-Vendor': 'Unity Mobile Engine contributors'
+        )
+    }
+}
+
+// Zero-dependency engine self-test suite (plain asserts, no JUnit required).
+// Verifies math / scene graph / animation / asset pipeline end to end.
+tasks.register('compileSelfTest', JavaCompile) {
+    source = fileTree('src/test/java')
+    classpath = sourceSets.main.output
+    destinationDirectory = layout.buildDirectory.dir('selftest-classes')
+    options.encoding = 'UTF-8'
+    options.release = 17
+    options.compilerArgs += ['-nowarn']
+    sourceCompatibility = JavaVersion.VERSION_17
+    targetCompatibility = JavaVersion.VERSION_17
+}
+
+tasks.register('engineSelfTest', JavaExec) {
+    group = 'verification'
+    description = 'Runs the engine core self-test suite (com.unitymobile.engine.SelfTest).'
+    dependsOn tasks.named('compileSelfTest'), tasks.named('classes')
+    classpath = files(sourceSets.main.output, layout.buildDirectory.dir('selftest-classes'))
+    mainClass = 'com.unitymobile.engine.SelfTest'
+}
+
+check.dependsOn tasks.named('engineSelfTest')

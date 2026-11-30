@@ -1,25 +1,42 @@
-apply plugin: 'com.android.application'
+// Unity Mobile — Android application (OpenGL ES 3.0 runtime + engine UI shell).
+plugins {
+    id 'com.android.application'
+}
 
 android {
-    compileSdkVersion 29
-    buildToolsVersion "29.0.3"
+    namespace 'com.unitymobile.app'
+    compileSdk 34
 
     defaultConfig {
-        applicationId "com.raredeveloper.RareEngine2"
-        minSdkVersion 21
-        targetSdkVersion 29
-        versionCode 1
-        versionName "1.0"
+        applicationId 'com.unitymobile.app'
+        minSdk 24
+        targetSdk 34
+        versionCode 100
+        versionName '1.0.0'
     }
 
     buildTypes {
+        debug {
+            // Engine from source: debuggable, no shrinking.
+        }
         release {
-            minifyEnabled false
+            minifyEnabled true
+            shrinkResources true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    buildFeatures {
+        buildConfig true
     }
 }
 
 dependencies {
-    implementation fileTree(dir: "libs", include: ["*.jar"])
+    implementation project(':engine-core')
+    // Intentionally no AndroidX / third-party dependencies: the engine shell is pure framework.
 }

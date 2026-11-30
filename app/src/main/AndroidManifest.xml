@@ -1,47 +1,54 @@
-<?xml version='1.0' encoding='utf-8'?>
-<manifest
-    xmlns:android="http://schemas.android.com/apk/res/android"
-    package="com.raredeveloper.RareEngine2">
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+
+    <!-- Hardware capability: a real OpenGL ES 3.0 GPU is required by the engine runtime. -->
+    <uses-feature
+        android:glEsVersion="0x00030000"
+        android:required="true" />
 
     <application
-        android:allowBackup="true"
-        android:icon="@drawable/ic_launcher"
+        android:name=".UnityMobileApplication"
         android:label="@string/app_name"
-        android:theme="@style/AppTheme"
-        android:largeHeap="true"
-        android:resizeableActivity="true"
-        android:name=".GlobalApplication">
+        android:icon="@mipmap/ic_launcher"
+        android:roundIcon="@mipmap/ic_launcher_round"
+        android:theme="@style/Theme.UnityMobile"
+        android:supportsRtl="true"
+        android:hardwareAccelerated="true"
+        android:largeHeap="true">
 
         <activity
-            android:name=".MainActivity"
-            android:label="@string/app_name">
-
+            android:name=".SplashActivity"
+            android:exported="true"
+            android:theme="@style/Theme.UnityMobile.Splash"
+            android:screenOrientation="unspecified">
             <intent-filter>
-
-                <action android:name="android.intent.action.MAIN"/>
-
-                <category android:name="android.intent.category.LAUNCHER"/>
-
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-
         </activity>
 
-        <meta-data
-            android:name="android.max_aspect"
-            android:value="4.0"/>
+        <activity
+            android:name=".MainMenuActivity"
+            android:exported="false" />
 
-        <activity android:name=".GlobalApplication$CrashActivity"/>
+        <activity
+            android:name=".EngineDemoActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.UnityMobile.Fullscreen" />
 
-        <receiver android:name=".rt">
+        <activity
+            android:name=".SettingsActivity"
+            android:exported="false" />
 
-            <intent-filter>
+        <activity
+            android:name=".AboutActivity"
+            android:exported="false" />
 
-                <action android:name=".rt"/>
-
-            </intent-filter>
-
-        </receiver>
+        <!-- Registered by the global crash handler at runtime via explicit intent. -->
+        <activity
+            android:name=".CrashHandler$CrashActivity"
+            android:exported="false" />
 
     </application>
-
 </manifest>

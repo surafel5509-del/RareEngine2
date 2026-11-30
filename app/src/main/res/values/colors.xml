@@ -1,6 +1,28 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="colorPrimary">#6200EE</color>
-    <color name="colorPrimaryDark">#3700B3</color>
-    <color name="colorAccent">#03DAC5</color>
+    <!-- Unity Mobile — flagship dark "Unity 6 editor" palette -->
+    <color name="um_void">#131418</color>          <!-- window background, deepest -->
+    <color name="um_panel">#1D1F25</color>         <!-- cards / panels -->
+    <color name="um_panel_high">#24262D</color>    <!-- raised surface -->
+    <color name="um_header">#2B2D34</color>        <!-- toolbar chrome -->
+    <color name="um_field">#17181D</color>         <!-- input / readout fields -->
+    <color name="um_border">#33353D</color>        <!-- hairline borders -->
+    <color name="um_border_light">#45474F</color>  <!-- stronger hairline -->
+
+    <color name="um_text">#E8E9EC</color>          <!-- primary text -->
+    <color name="um_text_dim">#9A9CA6</color>      <!-- secondary text -->
+    <color name="um_text_faint">#6B6D77</color>    <!-- disabled / hints -->
+
+    <color name="um_accent">#2EA8FF</color>        <!-- Unity Mobile blue -->
+    <color name="um_accent_press">#1E86D6</color>  <!-- pressed accent -->
+    <color name="um_accent_cyan">#22D3EE</color>   <!-- brand secondary -->
+    <color name="um_accent_deep">#0E6FB8</color>   <!-- accent on dark wells -->
+    <color name="um_amber">#F5C542</color>         <!-- highlight / warning -->
+    <color name="um_green">#34D399</color>         <!-- ok / fps good -->
+    <color name="um_red">#F4504E</color>           <!-- error / danger -->
+
+    <!-- Legacy aliases kept for any references outside the app module -->
+    <color name="colorPrimary">@color/um_accent</color>
+    <color name="colorPrimaryDark">@color/um_void</color>
+    <color name="colorAccent">@color/um_accent_cyan</color>
 </resources>

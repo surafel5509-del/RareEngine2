@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Sphere glyph (Material Lab). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48"
+    android:tint="#22D3EE">
+    <path
+        android:fillColor="#FFFFFF"
+        android:fillRule="evenOdd"
+        android:pathData="M24,5 a19,19 0 1,0 19,19 A19,19 0 0,0 24,5 Z M24,9.3 a14.7,14.7 0 1,1 -14.7,14.7 A14.7,14.7 0 0,1 24,9.3 Z M18.6,16.5 A10.5,10.5 0 0,1 31.4,16.5 L28.3,20.1 A6.8,6.8 0 0,0 19.7,20.1 Z" />
+</vector>
