@@ -63,12 +63,19 @@ jobs:
           command -v emulator >/dev/null || fail_step "emulator executable not found"
           command -v adb >/dev/null || fail_step "adb executable not found"
           ls -l /dev/kvm > /tmp/kvm.log 2>&1 || true
+          if [ -c /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm || true
+            ls -l /dev/kvm > /tmp/kvm.log
+          fi
 
+          mkdir -p "$HOME/.android/avd"
           avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
           echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
+          avdmanager list avd > /tmp/avds.log 2>&1 || true
+          ls -R "$HOME/.android/avd" > /tmp/avd-files.log 2>&1 || true
 
           emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
-            -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
+            -accel on -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
           EMULATOR_PID=$!
           cleanup() {
             kill "$EMULATOR_PID" >/dev/null 2>&1 || true
@@ -79,7 +86,7 @@ jobs:
           BOOTED=""
           for i in $(seq 1 150); do
             if ! kill -0 "$EMULATOR_PID" >/dev/null 2>&1; then
-              fail_step "Emulator process exited before boot" /tmp/emulator.log /tmp/kvm.log
+              fail_step "Emulator process exited before boot" /tmp/emulator.log /tmp/kvm.log /tmp/avds.log /tmp/avd-files.log
             fi
             BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$BOOTED" = "1" ]; then
@@ -89,7 +96,7 @@ jobs:
             sleep 2
           done
           if [ "$BOOTED" != "1" ]; then
-            fail_step "Emulator failed to boot" /tmp/emulator.log /tmp/kvm.log
+            fail_step "Emulator failed to boot" /tmp/emulator.log /tmp/kvm.log /tmp/avds.log /tmp/avd-files.log
           fi
 
           adb shell settings put global window_animation_scale 0 || true
