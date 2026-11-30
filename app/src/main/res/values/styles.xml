@@ -47,6 +47,8 @@
     </style>
 
     <style name="UnityMobile.PrimaryButton" parent="@android:style/Widget.Material.Button">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@drawable/um_button_primary</item>
         <item name="android:textColor">@color/um_void</item>
         <item name="android:minHeight">44dp</item>
@@ -79,6 +81,8 @@
     </style>
 
     <style name="UnityMobile.Chip" parent="@android:style/TextAppearance">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
         <item name="android:background">@drawable/um_chip</item>
         <item name="android:textColor">@color/um_accent_cyan</item>
         <item name="android:textSize">10sp</item>
