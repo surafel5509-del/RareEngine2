@@ -58,13 +58,16 @@ public class EngineDemoActivity extends Activity {
         textHud = findViewById(R.id.textHud);
         textStats.setVisibility(showFps ? TextView.VISIBLE : TextView.GONE);
 
-        // The scene is built on surface creation; HUD labels fill in as soon as it exists.
-        glView.setOnStatsListener((fps, drawCalls, triangles) -> {
+        // Stats arrive on the GL thread — UI updates must be posted to the main looper.
+        glView.setOnStatsListener((fps, drawCalls, triangles) -> runOnUiThread(() -> {
+            if (isFinishing() || isDestroyed()) {
+                return;
+            }
             if (showFps) {
                 textStats.setText(String.format(java.util.Locale.US,
                         getString(R.string.demo_fps_format), Math.round(fps), drawCalls, triangles));
             }
-            DemoScene demo = glView.getEngineRenderer().getDemo();
+            DemoScene demo = glView != null ? glView.getEngineRenderer().getDemo() : null;
             if (demo != null) {
                 if (title.getText().length() == 0 || !title.getText().equals(demo.title)) {
                     title.setText(demo.title);
@@ -82,7 +85,7 @@ public class EngineDemoActivity extends Activity {
                     textHud.setVisibility(TextView.GONE);
                 }
             }
-        });
+        }));
 
         glView.setGestureListener(new GlEngineView.GestureListener() {
             @Override
