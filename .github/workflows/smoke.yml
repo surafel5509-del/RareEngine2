@@ -59,7 +59,7 @@ jobs:
             echo "::error::Smoke step failed at line ${line} (rc=${rc})"
             for file in /tmp/kvm.log /tmp/avd-create.log /tmp/avds.log /tmp/avd-files.log /tmp/emulator.log \
               /tmp/start-splash.log /tmp/start-showcase.log /tmp/start-materials.log /tmp/start-robot.log \
-              /tmp/app.log /tmp/logcat.log /tmp/fatal.log; do
+              /tmp/app.log /tmp/logcat.log /tmp/fatal.log /tmp/uiautomator.log /tmp/uiautomator-pull.log /tmp/um-window.xml; do
               relay_file "Smoke step failed" "$file"
             done
             exit "$rc"
@@ -120,6 +120,9 @@ jobs:
           adb install -r app/build/outputs/apk/debug/app-debug.apk || \
             fail_step "adb install failed" /tmp/emulator.log
 
+          adb shell input keyevent 224 || true
+          adb shell input keyevent 82 || true
+
           adb logcat -c
           adb shell am start -W -n com.unitymobile.app/.SplashActivity > /tmp/start-splash.log 2>&1 || {
             adb logcat -d -v time > /tmp/app.log
@@ -133,19 +136,50 @@ jobs:
           fi
           echo "splash -> menu: alive pid=$pid"
 
-          for demo in showcase materials robot; do
-            adb shell am start -W -n com.unitymobile.app/.EngineDemoActivity --es com.unitymobile.app.EXTRA_DEMO_ID "$demo" \
-              > "/tmp/start-$demo.log" 2>&1 || {
-              adb logcat -d -v time > /tmp/app.log
-              fail_step "Demo $demo did not start" "/tmp/start-$demo.log" /tmp/app.log
-            }
+          tap_button() {
+            local resource_id="$1"
+            local label="$2"
+            adb shell uiautomator dump /sdcard/um-window.xml > /tmp/uiautomator.log 2>&1 || \
+              fail_step "uiautomator dump failed before $label" /tmp/uiautomator.log
+            adb pull /sdcard/um-window.xml /tmp/um-window.xml > /tmp/uiautomator-pull.log 2>&1 || \
+              fail_step "could not pull UI hierarchy before $label" /tmp/uiautomator-pull.log
+            local coords
+            coords="$(python3 - "$resource_id" /tmp/um-window.xml <<'PY'
+          import re
+          import sys
+          rid = sys.argv[1]
+          text = open(sys.argv[2], encoding="utf-8").read()
+          pattern = re.compile(
+              r'<node[^>]*resource-id="[^"]*:id/' + re.escape(rid) +
+              r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
+          match = pattern.search(text)
+          if not match:
+              sys.exit(2)
+          left, top, right, bottom = map(int, match.groups())
+          print((left + right) // 2, (top + bottom) // 2)
+          PY
+            )" || fail_step "could not find UI element $label (id=$resource_id)" /tmp/um-window.xml /tmp/uiautomator.log
+            adb shell input tap $coords
+          }
+
+          for demo in cardShowcase:showcase cardMaterials:materials cardRobot:robot; do
+            card_id="${demo%%:*}"
+            demo_id="${demo##*:}"
+            tap_button "$card_id" "$demo_id"
             sleep 8
             pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
             if [ -z "$pid" ]; then
               adb logcat -d -v time > /tmp/app.log
-              fail_step "App process died after: demo $demo" /tmp/app.log
+              fail_step "App process died after: demo $demo_id" /tmp/app.log
             fi
-            echo "demo $demo: alive pid=$pid"
+            echo "demo $demo_id: alive pid=$pid"
+            adb shell input keyevent 4
+            sleep 2
+            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+            if [ -z "$pid" ]; then
+              adb logcat -d -v time > /tmp/app.log
+              fail_step "App process died after: back from $demo_id" /tmp/app.log
+            fi
           done
 
           adb logcat -d -v time > /tmp/logcat.log
