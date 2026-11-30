@@ -123,6 +123,14 @@ jobs:
           adb shell input keyevent 224 || true
           adb shell input keyevent 82 || true
 
+          fail_on_fatal() {
+            local label="$1"
+            adb logcat -d -v time > /tmp/app.log
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|Native crash' /tmp/app.log > /tmp/fatal.log; then
+              fail_step "Fatal error after $label" /tmp/fatal.log /tmp/app.log
+            fi
+          }
+
           adb logcat -c
           adb shell am start -W -n com.unitymobile.app/.SplashActivity > /tmp/start-splash.log 2>&1 || {
             adb logcat -d -v time > /tmp/app.log
@@ -134,6 +142,7 @@ jobs:
             adb logcat -d -v time > /tmp/app.log
             fail_step "App process died after: splash -> menu" /tmp/app.log
           fi
+          fail_on_fatal "splash -> menu"
           echo "splash -> menu: alive pid=$pid"
 
           tap_button() {
@@ -189,6 +198,7 @@ jobs:
               adb logcat -d -v time > /tmp/app.log
               fail_step "App process died after: demo $demo_id" /tmp/app.log
             fi
+            fail_on_fatal "demo $demo_id"
             echo "demo $demo_id: alive pid=$pid"
             adb shell input keyevent 4
             sleep 2
@@ -197,6 +207,7 @@ jobs:
               adb logcat -d -v time > /tmp/app.log
               fail_step "App process died after: back from $demo_id" /tmp/app.log
             fi
+            fail_on_fatal "back from $demo_id"
           done
 
           adb logcat -d -v time > /tmp/logcat.log
