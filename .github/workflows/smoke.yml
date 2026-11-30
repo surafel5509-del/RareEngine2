@@ -44,8 +44,11 @@ jobs:
           avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
           echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
 
+          command -v emulator
+          command -v adb
+          ls -l /dev/kvm || true
           emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
-            -gpu swiftshader_indirect -memory 2048 -cores 2 > /tmp/emulator.log 2>&1 &
+            -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
           EMULATOR_PID=$!
           cleanup() {
             kill "$EMULATOR_PID" >/dev/null 2>&1 || true
@@ -53,12 +56,16 @@ jobs:
           }
           trap cleanup EXIT
 
-          adb wait-for-device
           BOOTED=""
-          for i in $(seq 1 180); do
+          for i in $(seq 1 150); do
+            if ! kill -0 "$EMULATOR_PID" >/dev/null 2>&1; then
+              echo "Emulator process exited before boot"
+              tail -300 /tmp/emulator.log || true
+              exit 1
+            fi
             BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$BOOTED" = "1" ]; then
-              echo "Emulator booted after ${i}0s-ish"
+              echo "Emulator booted after ~$((i * 2))s"
               break
             fi
             sleep 2
