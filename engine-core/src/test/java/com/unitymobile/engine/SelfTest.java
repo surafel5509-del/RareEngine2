@@ -103,6 +103,16 @@ public final class SelfTest {
                 new Vector3(-(float) Math.sin(Math.PI / 4), 0f, -(float) Math.cos(Math.PI / 4)),
                 q.rotate(Vector3.FORWARD), 1e-4f);
 
+        Quaternion lookAtNegZ = Quaternion.lookRotation(new Vector3(0f, 0f, -1f), Vector3.UP);
+        assertVec3("lookRotation forward aligns -Z with target direction",
+                Vector3.FORWARD, lookAtNegZ.rotate(Vector3.FORWARD), 1e-4f);
+
+        Quaternion lookAtDiagonal = Quaternion.lookRotation(
+                new Vector3(3f, 2f, -4f).normalized(), Vector3.UP);
+        assertVec3("lookRotation diagonal forward aligns with target direction",
+                new Vector3(3f, 2f, -4f).normalized(),
+                lookAtDiagonal.rotate(Vector3.FORWARD), 1e-4f);
+
         Quaternion roundTrip = Quaternion.fromEuler(25f, -40f, 10f);
         assertVec3("rotate v by q then conjugate round trip",
                 new Vector3(1, 2, 3),

@@ -1,0 +1,103 @@
+name: Android smoke
+
+on:
+  push:
+    branches: [arena/3366131c-rareengine2]
+  pull_request:
+
+jobs:
+  app-smoke:
+    name: app — emulator smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK and emulator
+        run: |
+          set -e
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:$PATH"
+          fi
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "emulator" \
+            "system-images;android-34;google_apis;x86_64"
+
+      - name: Build debug APK
+        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+
+      - name: Create, boot and test emulator
+        run: |
+          set -euo pipefail
+          export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:$PATH"
+
+          avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
+          echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
+
+          emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
+            -gpu swiftshader_indirect -memory 2048 -cores 2 > /tmp/emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          cleanup() {
+            kill "$EMULATOR_PID" >/dev/null 2>&1 || true
+            adb emu kill >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          adb wait-for-device
+          BOOTED=""
+          for i in $(seq 1 180); do
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$BOOTED" = "1" ]; then
+              echo "Emulator booted after ${i}0s-ish"
+              break
+            fi
+            sleep 2
+          done
+          if [ "$BOOTED" != "1" ]; then
+            echo "Emulator failed to boot"
+            tail -200 /tmp/emulator.log || true
+            exit 1
+          fi
+
+          adb shell settings put global window_animation_scale 0 || true
+          adb shell settings put global transition_animation_scale 0 || true
+          adb shell settings put global animator_duration_scale 0 || true
+          adb install -r app/build/outputs/apk/debug/app-debug.apk
+
+          check_alive() {
+            label="$1"
+            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+            if [ -z "$pid" ]; then
+              echo "App process died after: $label"
+              adb logcat -d -v time | tail -300
+              exit 1
+            fi
+            echo "$label: alive pid=$pid"
+          }
+
+          adb logcat -c
+          adb shell am start -W -n com.unitymobile.app/.SplashActivity
+          sleep 6
+          check_alive "splash -> menu"
+
+          for demo in showcase materials robot; do
+            adb shell am start -W -n com.unitymobile.app/.EngineDemoActivity --es com.unitymobile.app.EXTRA_DEMO_ID "$demo"
+            sleep 8
+            check_alive "demo $demo"
+          done
+
+          if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|UnityMobile.*FATAL' ; then
+            echo "Fatal error detected in logcat"
+            exit 1
+          fi
+          echo "Smoke test passed: splash and all three demo scenes launched without process death"

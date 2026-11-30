@@ -105,7 +105,10 @@ public final class Quaternion {
 
     /** Build a rotation looking along {@code forward} with {@code up} as the up reference. */
     public static Quaternion lookRotation(Vector3 forward, Vector3 up) {
-        Vector3 zAxis = forward.normalized();
+        Vector3 d = forward.normalized();
+        // Unity-style: local +Z is the backward axis, so it faces away from the target;
+        // local -Z (Vector3.FORWARD) ends up along `forward`.
+        Vector3 zAxis = d.negate();
         Vector3 xAxis = up.cross(zAxis);
         if (xAxis.length() < Mathf.EPSILON) {
             xAxis = Math.abs(zAxis.y) > 0.999f ? Vector3.RIGHT : Vector3.UP.cross(zAxis);
