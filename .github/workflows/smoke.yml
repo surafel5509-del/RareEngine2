@@ -59,7 +59,7 @@ jobs:
             echo "::error::Smoke step failed at line ${line} (rc=${rc})"
             for file in /tmp/kvm.log /tmp/avd-create.log /tmp/avds.log /tmp/avd-files.log /tmp/emulator.log \
               /tmp/start-splash.log /tmp/start-showcase.log /tmp/start-materials.log /tmp/start-robot.log \
-              /tmp/app.log /tmp/logcat.log /tmp/fatal.log /tmp/uiautomator.log /tmp/uiautomator-pull.log /tmp/um-window.xml; do
+              /tmp/app.log /tmp/logcat.log /tmp/fatal.log /tmp/uiautomator.log /tmp/uiautomator-pull.log /tmp/um-ids.txt /tmp/um-window.xml; do
               relay_file "Smoke step failed" "$file"
             done
             exit "$rc"
@@ -147,18 +147,35 @@ jobs:
             coords="$(python3 - "$resource_id" /tmp/um-window.xml <<'PY'
           import re
           import sys
+          import xml.etree.ElementTree as ET
+
           rid = sys.argv[1]
-          text = open(sys.argv[2], encoding="utf-8").read()
-          pattern = re.compile(
-              r'<node[^>]*resource-id="[^"]*:id/' + re.escape(rid) +
-              r'"[^>]*bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"')
-          match = pattern.search(text)
-          if not match:
+          try:
+              root = ET.parse(sys.argv[2]).getroot()
+          except Exception as exc:
+              print("failed to parse UI hierarchy:", exc, file=sys.stderr)
               sys.exit(2)
-          left, top, right, bottom = map(int, match.groups())
-          print((left + right) // 2, (top + bottom) // 2)
+
+          seen = []
+          for node in root.iter("node"):
+              resource_id = node.get("resource-id", "")
+              if resource_id:
+                  seen.append(resource_id)
+              if not resource_id.endswith(":id/" + rid):
+                  continue
+              match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]$", node.get("bounds", ""))
+              if not match:
+                  print("element has no/invalid bounds:", node.get("bounds"), file=sys.stderr)
+                  sys.exit(2)
+              left, top, right, bottom = map(int, match.groups())
+              print((left + right) // 2, (top + bottom) // 2)
+              sys.exit(0)
+
+          with open("/tmp/um-ids.txt", "w", encoding="utf-8") as handle:
+              handle.write("\n".join(seen))
+          sys.exit(2)
           PY
-            )" || fail_step "could not find UI element $label (id=$resource_id)" /tmp/um-window.xml /tmp/uiautomator.log
+            )" || fail_step "could not find UI element $label (id=$resource_id)" /tmp/um-window.xml /tmp/uiautomator.log /tmp/um-ids.txt
             adb shell input tap $coords
           }
 
