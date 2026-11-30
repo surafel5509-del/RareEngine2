@@ -1,13 +1,14 @@
 package com.unitymobile.app.gl;
 
 import android.content.Context;
-import android.opengl.EGL10;
 import android.opengl.EGL14;
-import android.opengl.EGLConfig;
-import android.opengl.EGLDisplay;
 import android.opengl.GLSurfaceView;
 import android.view.MotionEvent;
 import android.view.View;
+
+import javax.microedition.khronos.egl.EGL10;
+import javax.microedition.khronos.egl.EGLConfig;
+import javax.microedition.khronos.egl.EGLDisplay;
 
 /**
  * Fullscreen GL surface for demo scenes. Bridges touch gestures to the orbit rig:
@@ -143,6 +144,10 @@ public class GlEngineView extends GLSurfaceView {
      */
     private static final class Es3Chooser implements GLSurfaceView.EGLConfigChooser {
 
+        // EGL_OPENGL_ES3_BIT_KHR (0x00000040) is not exposed by android.opengl.EGL14,
+        // so it is declared here (value fixed by the EGL extension registry).
+        private static final int EGL_OPENGL_ES3_BIT_KHR = 0x00000040;
+
         private final boolean msaa;
 
         Es3Chooser(boolean msaa) {
@@ -157,7 +162,7 @@ public class GlEngineView extends GLSurfaceView {
                         EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
                         EGL14.EGL_DEPTH_SIZE, 16,
                         EGL14.EGL_SAMPLE_BUFFERS, 1, EGL14.EGL_SAMPLES, 4,
-                        EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES3_BIT_KHR,
+                        EGL14.EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
                         EGL10.EGL_NONE});
                 if (config != null) {
                     return config;
@@ -167,14 +172,14 @@ public class GlEngineView extends GLSurfaceView {
                     EGL14.EGL_RED_SIZE, 8, EGL14.EGL_GREEN_SIZE, 8,
                     EGL14.EGL_BLUE_SIZE, 8, EGL14.EGL_ALPHA_SIZE, 8,
                     EGL14.EGL_DEPTH_SIZE, 16,
-                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES3_BIT_KHR,
+                    EGL14.EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
                     EGL10.EGL_NONE});
             if (config != null) {
                 return config;
             }
             // Last resort: any renderable ES3 config.
             return choose(egl, display, new int[]{
-                    EGL14.EGL_RENDERABLE_TYPE, EGL14.EGL_OPENGL_ES3_BIT_KHR,
+                    EGL14.EGL_RENDERABLE_TYPE, EGL_OPENGL_ES3_BIT_KHR,
                     EGL10.EGL_NONE});
         }
 

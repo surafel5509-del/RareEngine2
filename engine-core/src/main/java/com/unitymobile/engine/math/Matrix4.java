@@ -226,10 +226,11 @@ public final class Matrix4 {
     }
 
     public float determinant() {
+        // cofactor() already carries the (-1)^(r+c) sign, so all terms add.
         return get(0, 0) * cofactor(0, 0)
-                - get(0, 1) * cofactor(0, 1)
+                + get(0, 1) * cofactor(0, 1)
                 + get(0, 2) * cofactor(0, 2)
-                - get(0, 3) * cofactor(0, 3);
+                + get(0, 3) * cofactor(0, 3);
     }
 
     /**
