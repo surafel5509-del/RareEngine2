@@ -274,7 +274,7 @@ public final class SelfTest {
         QuaternionCurve rot = new QuaternionCurve()
                 .key(0f, Quaternion.IDENTITY)
                 .key(1f, Quaternion.fromEuler(0f, 90f, 0f));
-        Vector3Channel pos = new AnimationClip.Vector3Channel();
+        AnimationClip.Vector3Channel pos = new AnimationClip.Vector3Channel();
         pos.x.addKey(0f, 0f); pos.x.addKey(1f, 0f);
         pos.y.addKey(0f, 1f); pos.y.addKey(1f, 3f);
         pos.z.addKey(0f, 0f); pos.z.addKey(1f, 0f);

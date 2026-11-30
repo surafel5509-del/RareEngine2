@@ -173,12 +173,9 @@ public final class Quaternion {
 
     /** Decompose into Euler angles in degrees, matching {@link #fromEuler(float, float, float)}. */
     public float[] toEuler() {
-        // Roll (Z), pitch (X), yaw (Y) — derived from the rotation matrix.
-        float sinrCosp = 2f * (w * x + y * z);
-        float cosrCosp = 1f - 2f * (x * x + y * y);
-        float roll = (float) Math.atan2(sinrCosp, cosrCosp);
-
-        float sinp = 2f * (w * y - z * x);
+        // Inverse of fromEuler's composition R = Ry(yaw) Rx(pitch) Rz(roll):
+        // from the rotation matrix, r12 = -sin(pitch), r02/r22 give yaw, r10/r11 give roll.
+        float sinp = 2f * (w * x - y * z);
         float pitch;
         if (Math.abs(sinp) >= 1f) {
             pitch = Mathf.sign(sinp) * (float) (Math.PI / 2f);
@@ -186,9 +183,8 @@ public final class Quaternion {
             pitch = (float) Math.asin(sinp);
         }
 
-        float sinyCosp = 2f * (w * z + x * y);
-        float cosyCosp = 1f - 2f * (y * y + z * z);
-        float yaw = (float) Math.atan2(sinyCosp, cosyCosp);
+        float yaw = (float) Math.atan2(2f * (x * z + w * y), 1f - 2f * (x * x + y * y));
+        float roll = (float) Math.atan2(2f * (x * y + w * z), 1f - 2f * (x * x + z * z));
 
         return new float[]{Mathf.toDegrees(pitch), Mathf.toDegrees(yaw), Mathf.toDegrees(roll)};
     }

@@ -13,7 +13,7 @@
         <!-- Hexagon ring (even-odd punch) -->
         <path
             android:fillColor="#F2F4F8"
-            android:fillRule="evenOdd"
+            android:fillType="evenOdd"
             android:pathData="M98,54 L76,92.1 L32,92.1 L10,54 L32,15.9 L76,15.9 Z
                               M88.6,54 L72.8,81.4 L35.2,81.4 L19.4,54 L35.2,26.6 L72.8,26.6 Z" />
 
