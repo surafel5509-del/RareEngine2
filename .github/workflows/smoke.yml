@@ -40,6 +40,8 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
 
           relay_file() {
             local label="$1"
@@ -68,11 +70,10 @@ jobs:
             ls -l /dev/kvm > /tmp/kvm.log
           fi
 
-          mkdir -p "$HOME/.android/avd"
           avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
           echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
           avdmanager list avd > /tmp/avds.log 2>&1 || true
-          ls -R "$HOME/.android/avd" > /tmp/avd-files.log 2>&1 || true
+          ls -R "$ANDROID_AVD_HOME" > /tmp/avd-files.log 2>&1 || true
 
           emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
             -accel on -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
