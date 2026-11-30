@@ -64,7 +64,16 @@ jobs:
           sdkmanager "platforms;android-34" "build-tools;34.0.0"
 
       - name: Assemble debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace > /tmp/app-build.log 2>&1 || {
+            grep -n -i -E "error|exception|failed|caused by" /tmp/app-build.log | head -40 | \
+              sed 's/[[:cntrl:]]//g; s/%/%25/g; s/\r//g' | \
+              while IFS= read -r line; do echo "::error::$line"; done
+            echo "===== FULL LOG (last 120 lines) ====="
+            tail -120 /tmp/app-build.log
+            exit 1
+          }
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4

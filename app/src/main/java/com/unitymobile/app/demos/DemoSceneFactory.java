@@ -389,7 +389,7 @@ public final class DemoSceneFactory {
     private static AnimationClip buildIdleClip() {
         float duration = 2.2f;
 
-        Vector3Channel chestPos = new AnimationClip.Vector3Channel();
+        AnimationClip.Vector3Channel chestPos = new AnimationClip.Vector3Channel();
         chestPos.y.addKey(0f, 0.32f).addKey(duration * 0.5f, 0.348f).addKey(duration, 0.32f);
         chestPos.x.addKey(0f, 0f).addKey(duration, 0f);
         chestPos.z.addKey(0f, 0f).addKey(duration, 0f);
@@ -416,7 +416,7 @@ public final class DemoSceneFactory {
     private static AnimationClip buildMarchClip() {
         float duration = 0.8f; // one full left+right cycle
 
-        Vector3Channel pelvisPos = new AnimationClip.Vector3Channel();
+        AnimationClip.Vector3Channel pelvisPos = new AnimationClip.Vector3Channel();
         pelvisPos.y.addKey(0f, 1.16f).addKey(duration * 0.25f, 1.21f).addKey(duration * 0.5f, 1.16f)
                 .addKey(duration * 0.75f, 1.21f).addKey(duration, 1.16f);
         pelvisPos.x.addKey(0f, 0f).addKey(duration * 0.5f, 0.035f).addKey(duration, 0f);

@@ -1,5 +1,8 @@
 package com.unitymobile.engine.animation;
 
+import com.unitymobile.engine.math.Quaternion;
+import com.unitymobile.engine.math.Vector3;
+
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;

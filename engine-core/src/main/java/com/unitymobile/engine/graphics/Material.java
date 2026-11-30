@@ -1,5 +1,7 @@
 package com.unitymobile.engine.graphics;
 
+import com.unitymobile.engine.math.Color;
+
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
