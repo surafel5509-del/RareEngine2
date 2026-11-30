@@ -1,8 +1,6 @@
 name: Android smoke
 
 on:
-  push:
-    branches: [arena/3366131c-rareengine2]
   pull_request:
 
 jobs:
