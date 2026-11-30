@@ -38,7 +38,7 @@ jobs:
 
       - name: Create, boot and test emulator
         run: |
-          set -euo pipefail
+          set -Eeuo pipefail
           export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:$PATH"
           export ANDROID_AVD_HOME="$HOME/.android/avd"
           mkdir -p "$ANDROID_AVD_HOME"
@@ -51,6 +51,20 @@ jobs:
                 while IFS= read -r line; do echo "::error::$label: $line"; done
             fi
           }
+
+          on_err() {
+            local line="$1"
+            local rc=$?
+            trap - ERR
+            echo "::error::Smoke step failed at line ${line} (rc=${rc})"
+            for file in /tmp/kvm.log /tmp/avd-create.log /tmp/avds.log /tmp/avd-files.log /tmp/emulator.log \
+              /tmp/start-splash.log /tmp/start-showcase.log /tmp/start-materials.log /tmp/start-robot.log \
+              /tmp/app.log /tmp/logcat.log /tmp/fatal.log; do
+              relay_file "Smoke step failed" "$file"
+            done
+            exit "$rc"
+          }
+          trap 'on_err $LINENO' ERR
 
           fail_step() {
             local label="$1"
@@ -71,7 +85,7 @@ jobs:
           fi
 
           avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
-          echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
+          echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force > /tmp/avd-create.log 2>&1
           avdmanager list avd > /tmp/avds.log 2>&1 || true
           ls -R "$ANDROID_AVD_HOME" > /tmp/avd-files.log 2>&1 || true
 
