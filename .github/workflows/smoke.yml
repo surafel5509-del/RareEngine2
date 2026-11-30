@@ -41,12 +41,32 @@ jobs:
           set -euo pipefail
           export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:$PATH"
 
+          relay_file() {
+            local label="$1"
+            local file="$2"
+            if [ -f "$file" ]; then
+              tail -80 "$file" | sed 's/[[:cntrl:]]//g; s/%/%25/g' | \
+                while IFS= read -r line; do echo "::error::$label: $line"; done
+            fi
+          }
+
+          fail_step() {
+            local label="$1"
+            shift
+            echo "::error::$label"
+            for file in "$@"; do
+              relay_file "$label" "$file"
+            done
+            exit 1
+          }
+
+          command -v emulator >/dev/null || fail_step "emulator executable not found"
+          command -v adb >/dev/null || fail_step "adb executable not found"
+          ls -l /dev/kvm > /tmp/kvm.log 2>&1 || true
+
           avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
           echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force
 
-          command -v emulator
-          command -v adb
-          ls -l /dev/kvm || true
           emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
             -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
           EMULATOR_PID=$!
@@ -59,9 +79,7 @@ jobs:
           BOOTED=""
           for i in $(seq 1 150); do
             if ! kill -0 "$EMULATOR_PID" >/dev/null 2>&1; then
-              echo "Emulator process exited before boot"
-              tail -300 /tmp/emulator.log || true
-              exit 1
+              fail_step "Emulator process exited before boot" /tmp/emulator.log /tmp/kvm.log
             fi
             BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
             if [ "$BOOTED" = "1" ]; then
@@ -71,40 +89,45 @@ jobs:
             sleep 2
           done
           if [ "$BOOTED" != "1" ]; then
-            echo "Emulator failed to boot"
-            tail -200 /tmp/emulator.log || true
-            exit 1
+            fail_step "Emulator failed to boot" /tmp/emulator.log /tmp/kvm.log
           fi
 
           adb shell settings put global window_animation_scale 0 || true
           adb shell settings put global transition_animation_scale 0 || true
           adb shell settings put global animator_duration_scale 0 || true
-          adb install -r app/build/outputs/apk/debug/app-debug.apk
-
-          check_alive() {
-            label="$1"
-            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
-            if [ -z "$pid" ]; then
-              echo "App process died after: $label"
-              adb logcat -d -v time | tail -300
-              exit 1
-            fi
-            echo "$label: alive pid=$pid"
-          }
+          adb install -r app/build/outputs/apk/debug/app-debug.apk || \
+            fail_step "adb install failed" /tmp/emulator.log
 
           adb logcat -c
-          adb shell am start -W -n com.unitymobile.app/.SplashActivity
+          adb shell am start -W -n com.unitymobile.app/.SplashActivity > /tmp/start-splash.log 2>&1 || {
+            adb logcat -d -v time > /tmp/app.log
+            fail_step "SplashActivity did not start" /tmp/start-splash.log /tmp/app.log
+          }
           sleep 6
-          check_alive "splash -> menu"
+          pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+          if [ -z "$pid" ]; then
+            adb logcat -d -v time > /tmp/app.log
+            fail_step "App process died after: splash -> menu" /tmp/app.log
+          fi
+          echo "splash -> menu: alive pid=$pid"
 
           for demo in showcase materials robot; do
-            adb shell am start -W -n com.unitymobile.app/.EngineDemoActivity --es com.unitymobile.app.EXTRA_DEMO_ID "$demo"
+            adb shell am start -W -n com.unitymobile.app/.EngineDemoActivity --es com.unitymobile.app.EXTRA_DEMO_ID "$demo" \
+              > "/tmp/start-$demo.log" 2>&1 || {
+              adb logcat -d -v time > /tmp/app.log
+              fail_step "Demo $demo did not start" "/tmp/start-$demo.log" /tmp/app.log
+            }
             sleep 8
-            check_alive "demo $demo"
+            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+            if [ -z "$pid" ]; then
+              adb logcat -d -v time > /tmp/app.log
+              fail_step "App process died after: demo $demo" /tmp/app.log
+            fi
+            echo "demo $demo: alive pid=$pid"
           done
 
-          if adb logcat -d -v time | grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|UnityMobile.*FATAL' ; then
-            echo "Fatal error detected in logcat"
-            exit 1
+          adb logcat -d -v time > /tmp/logcat.log
+          if grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|UnityMobile.*FATAL' /tmp/logcat.log > /tmp/fatal.log; then
+            fail_step "Fatal error detected in logcat" /tmp/fatal.log
           fi
           echo "Smoke test passed: splash and all three demo scenes launched without process death"
