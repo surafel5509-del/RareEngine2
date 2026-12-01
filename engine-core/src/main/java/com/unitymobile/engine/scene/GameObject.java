@@ -225,6 +225,11 @@ public class GameObject {
         return scene;
     }
 
+    /** The scene this object currently belongs to, or null while unattached. */
+    public Scene getOwningScene() {
+        return scene;
+    }
+
     void setScene(Scene scene) {
         this.scene = scene;
     }

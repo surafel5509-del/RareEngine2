@@ -78,7 +78,7 @@ public class PhysicsWorld extends Component {
         if (dt <= 0f) {
             return; // Editor pause — simulation frozen.
         }
-        Scene scene = getGameObject().getScene();
+        Scene scene = getGameObject().getOwningScene();
         if (scene == null) {
             return;
         }

@@ -32,7 +32,16 @@ jobs:
             "system-images;android-34;google_apis;x86_64"
 
       - name: Build debug APK
-        run: ./gradlew :app:assembleDebug --no-daemon --stacktrace
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/smoke-assemble.log
+
+      - name: Relay assemble log on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/smoke-assemble.log ]; then
+            tail -70 /tmp/smoke-assemble.log | sed 's/[[:cntrl:]]//g; s/%/%25/g' | while IFS= read -r line; do echo "::error::$line"; done
+          fi
 
       - name: Create, boot and test emulator
         run: |
