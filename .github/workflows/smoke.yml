@@ -198,6 +198,11 @@ jobs:
           for demo in cardEditor:editor cardShowcase:showcase cardMaterials:materials cardRobot:robot; do
             card_id="${demo%%:*}"
             demo_id="${demo##*:}"
+            if [ "$demo_id" = "robot" ]; then
+              # The editor card pushed the 4th card below the fold — scroll the hub down.
+              adb shell input swipe 540 1600 540 450 350 || true
+              sleep 1
+            fi
             tap_button "$card_id" "$demo_id"
             sleep 8
             pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
