@@ -200,7 +200,11 @@ jobs:
             demo_id="${demo##*:}"
             if [ "$demo_id" = "robot" ]; then
               # The editor card pushed the 4th card below the fold — scroll the hub down.
-              adb shell input swipe 540 1600 540 450 350 || true
+              SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/.*Physical size: //p')"
+              W="${SIZE%x*}"; H="${SIZE#*x}"
+              case "$W$H" in (*[!0-9]*|"") W=1080; H=1920;; esac
+              echo "wm size: ${W}x${H} — swiping hub list down"
+              adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 25 / 100)) 400 || true
               sleep 1
             fi
             tap_button "$card_id" "$demo_id"
