@@ -1,4 +1,82 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">RareEngine2</string>
+    <string name="app_name">Unity Mobile</string>
+    <string name="tagline">Create without limits</string>
+
+    <string name="splash_starting">Starting engine…</string>
+    <string name="splash_engine_line">Unity Mobile Engine 1.1.0 — OpenGL ES 3.0</string>
+
+    <!-- Main menu / hub -->
+    <string name="menu_title">Unity Mobile</string>
+    <string name="menu_section_projects">OPEN A SCENE</string>
+    <string name="menu_footer_hint">Tap a scene to run it. Drag inside the viewport to orbit the camera, pinch to zoom, tap to interact.</string>
+    <string name="menu_engine_chip">ENGINE 1.1.0</string>
+    <string name="menu_render_chip">OpenGL ES 3.0</string>
+    <string name="menu_button_settings">Settings</string>
+    <string name="menu_button_about">About</string>
+    <string name="menu_play">PLAY</string>
+
+    <!-- Demo scenes -->
+    <string name="demo_showcase_title">3D Showcase</string>
+    <string name="demo_showcase_desc">Lit primitives on a grass field under a gradient sky — the classic “hello, world” of the engine, with full lighting and contact shadows.</string>
+    <string name="demo_materials_title">Material Lab</string>
+    <string name="demo_materials_desc">Polished Chrome, Weathered Stone, Neon Circuit and Hazard Check — tap the center sphere to cycle material presets under studio lighting.</string>
+    <string name="demo_robot_title">Skeletal Animation</string>
+    <string name="demo_robot_desc">A biped with authored Idle / March / Wave clips and blended crossfades — tap to switch modes and watch the Animator do its work.</string>
+
+    <!-- Engine demo shell -->
+    <string name="demo_back">Close scene</string>
+    <string name="demo_fps_format">%1$d FPS  ·  %2$d draws  ·  %3$d tris</string>
+    <string name="demo_reset_camera">Reset camera</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_section_quality">RENDERING</string>
+    <string name="settings_msaa_title">4× MSAA</string>
+    <string name="settings_msaa_desc">Multisampled anti-aliasing in demo scenes. Disable on low-end GPUs for higher frame rates.</string>
+    <string name="settings_fps_title">Show performance overlay</string>
+    <string name="settings_fps_desc">Draw the frame-rate / draw-call / triangle counter on top of the viewport.</string>
+    <string name="settings_invert_title">Invert orbit drag</string>
+    <string name="settings_invert_desc">Drag up to pitch the camera down (flight-stick style).</string>
+    <string name="settings_section_storage">STORAGE</string>
+    <string name="settings_clear_crash">Clear crash logs</string>
+    <string name="settings_clear_crash_desc">Delete crash reports stored in the app cache.</string>
+    <string name="settings_clear_done">Crash logs cleared</string>
+    <string name="settings_section_engine">ENGINE</string>
+    <string name="settings_engine_version">Unity Mobile Engine 1.1.0</string>
+    <string name="settings_engine_api">API level 1 · RENDER_API OpenGL ES 3.0</string>
+    <string name="settings_open_about">About Unity Mobile</string>
+
+    <!-- In-app engine editor -->
+    <string name="editor_back">Close editor</string>
+    <string name="editor_viewport_hint">Tap object to select · drag to orbit · pinch to zoom</string>
+    <string name="editor_selection_none">No selection</string>
+    <string name="editor_active_in_hierarchy">Active in hierarchy</string>
+    <string name="editor_rotate_y">ROTATE Y +15°</string>
+    <string name="editor_cycle_color">CYCLE COLOR</string>
+    <string name="editor_duplicate">DUPLICATE</string>
+    <string name="editor_delete">DELETE</string>
+    <string name="editor_console_clear">CLEAR</string>
+    <string name="editor_card_title">Engine Editor</string>
+    <string name="editor_card_desc">The full in-app editor — live hierarchy, inspector, console and sandbox with real 3D physics. Spawn objects, select with a tap, pause, step and reset the simulation.</string>
+    <string name="editor_card_tag">ENGINE · EDITOR</string>
+
+    <!-- About -->
+    <string name="about_title">About</string>
+    <string name="about_version_line">Unity Mobile 1.1.0 (API level 1)</string>
+    <string name="about_build_line">Build 110 · OpenGL ES 3.0 · MIT License</string>
+    <string name="about_section_engine">ENGINE DIAGNOSTICS</string>
+    <string name="about_section_modules">CORE MODULES</string>
+    <string name="about_section_licenses">OPEN SOURCE LICENSES</string>
+    <string name="about_license_engine">Unity Mobile Engine &amp; editor shell — MIT License</string>
+    <string name="about_license_jbox2d">jbox2d (physics) — zlib license, © 2010-2013 Daniel Murphy</string>
+    <string name="about_copyright">© 2025-2026 Rare Developer. All rights reserved.</string>
+
+    <!-- Crash screen -->
+    <string name="crash_title">Unity Mobile — Crashed</string>
+    <string name="crash_subtitle">Unity Mobile hit an unexpected error. A crash report was saved on this device — copy it into a bug report and we’ll get it fixed.</string>
+    <string name="crash_empty">No crash report was saved for this session.</string>
+    <string name="crash_copy">Copy report</string>
+    <string name="crash_open">Open folder</string>
+    <string name="crash_done">Close</string>
 </resources>

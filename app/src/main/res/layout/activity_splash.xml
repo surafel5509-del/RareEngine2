@@ -1,0 +1,72 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Unity Mobile splash: mark, wordmark, tagline, engine line, loading bar. -->
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/bg_splash">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center"
+        android:orientation="vertical"
+        android:gravity="center_horizontal">
+
+        <ImageView
+            android:id="@+id/splashMark"
+            android:layout_width="148dp"
+            android:layout_height="148dp"
+            android:src="@drawable/um_mark"
+            android:contentDescription="@string/app_name" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="26dp"
+            android:text="UNITY MOBILE"
+            android:textColor="@color/um_text"
+            android:textSize="30sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.32"
+            android:gravity="center" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="@string/tagline"
+            android:textColor="@color/um_text_dim"
+            android:textSize="13sp"
+            android:letterSpacing="0.08"
+            android:gravity="center" />
+
+        <ProgressBar
+            android:id="@+id/splashProgress"
+            style="@android:style/Widget.Material.ProgressBar.Small"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginTop="46dp"
+            android:indeterminateTint="@color/um_accent_cyan" />
+
+        <TextView
+            android:id="@+id/splashStatus"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:text="@string/splash_starting"
+            android:textColor="@color/um_text_faint"
+            android:textSize="12sp"
+            android:letterSpacing="0.05" />
+    </LinearLayout>
+
+    <TextView
+        android:id="@+id/splashEngineLine"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="bottom|center_horizontal"
+        android:layout_marginBottom="26dp"
+        android:text="@string/splash_engine_line"
+        android:textColor="@color/um_text_faint"
+        android:textSize="10sp"
+        android:letterSpacing="0.1" />
+</FrameLayout>

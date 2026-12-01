@@ -1,0 +1,178 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- About: brand hero, version, diagnostics readout, module list, licenses. -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:background="@color/um_void">
+
+    <!-- Toolbar -->
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="58dp"
+        android:background="@color/um_header"
+        android:orientation="horizontal"
+        android:gravity="center_vertical"
+        android:paddingLeft="8dp"
+        android:paddingRight="16dp">
+
+        <ImageButton
+            android:id="@+id/buttonBack"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:background="@drawable/um_button_toolbar"
+            android:src="@drawable/um_icon_close"
+            android:scaleType="center"
+            android:contentDescription="@android:string/cancel" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="8dp"
+            android:text="@string/about_title"
+            android:textColor="@color/um_text"
+            android:textSize="17sp"
+            android:fontFamily="sans-serif-medium"
+            android:letterSpacing="0.02" />
+    </LinearLayout>
+
+    <View
+        android:layout_width="match_parent"
+        android:layout_height="1dp"
+        android:background="@color/um_border_light" />
+
+    <ScrollView
+        android:layout_width="match_parent"
+        android:layout_height="match_parent"
+        android:fillViewport="true">
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical"
+            android:gravity="center_horizontal"
+            android:padding="20dp">
+
+            <!-- Brand hero -->
+            <ImageView
+                android:layout_width="104dp"
+                android:layout_height="104dp"
+                android:layout_marginTop="10dp"
+                android:src="@drawable/um_mark"
+                android:contentDescription="@string/app_name" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="16dp"
+                android:text="UNITY MOBILE"
+                android:textColor="@color/um_text"
+                android:textSize="24sp"
+                android:fontFamily="sans-serif-medium"
+                android:letterSpacing="0.3"
+                android:gravity="center" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="@string/tagline"
+                android:textColor="@color/um_text_dim"
+                android:textSize="12.5sp"
+                android:letterSpacing="0.06" />
+
+            <TextView
+                style="@style/UnityMobile.Chip"
+                android:layout_marginTop="14dp"
+                android:text="@string/about_version_line" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:text="@string/about_build_line"
+                android:textColor="@color/um_text_faint"
+                android:textSize="11sp"
+                android:letterSpacing="0.04" />
+
+            <!-- Engine diagnostics -->
+            <TextView
+                style="@style/UnityMobile.SectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/about_section_engine" />
+
+            <TextView
+                android:id="@+id/textDiagnostics"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/um_field"
+                android:padding="14dp"
+                android:textColor="@color/um_green"
+                android:textSize="11.5sp"
+                android:fontFamily="monospace"
+                android:text="…" />
+
+            <!-- Module list -->
+            <TextView
+                style="@style/UnityMobile.SectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/about_section_modules" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/um_card"
+                android:padding="14dp"
+                android:textColor="@color/um_text_dim"
+                android:textSize="11.5sp"
+                android:lineSpacingExtra="4dp"
+                android:fontFamily="sans-serif"
+                android:text="engine-core · scene &amp; GameObject/Component lifecycle\nengine-core · math (vectors, quaternions, matrices, frustum, rays)\nengine-core · physics (PhysicsWorld, RigidBody3D — sphere dynamics)\nengine-core · animation (clips, curves, crossfade, skeletons)\nengine-core · graphics (meshes, sub-meshes, materials, textures)\nengine-core · lighting &amp; 3D rendering pipeline contract\napp · OpenGL ES 3.0 renderer (GLES30) with gradient sky\napp · in-app editor (hierarchy, inspector, console, spawn) + demo scenes" />
+
+            <!-- Licenses -->
+            <TextView
+                style="@style/UnityMobile.SectionLabel"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="20dp"
+                android:layout_marginBottom="8dp"
+                android:text="@string/about_section_licenses" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@drawable/um_card"
+                android:padding="14dp"
+                android:textColor="@color/um_text_dim"
+                android:textSize="11.5sp"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/about_license_engine" />
+
+            <TextView
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                android:background="@drawable/um_card"
+                android:padding="14dp"
+                android:textColor="@color/um_text_dim"
+                android:textSize="11.5sp"
+                android:lineSpacingExtra="4dp"
+                android:text="@string/about_license_jbox2d" />
+
+            <TextView
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="26dp"
+                android:text="@string/about_copyright"
+                android:textColor="@color/um_text_faint"
+                android:textSize="10.5sp"
+                android:letterSpacing="0.04" />
+        </LinearLayout>
+    </ScrollView>
+</LinearLayout>

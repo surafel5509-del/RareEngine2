@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Color swatch shown in the inspector; tinted at runtime via GradientDrawable. -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android"
+    android:shape="oval">
+    <solid android:color="#E5484D" />
+    <stroke
+        android:width="1.5dp"
+        android:color="#45474F" />
+</shape>

@@ -1,0 +1,233 @@
+name: Android smoke
+
+on:
+  pull_request:
+
+jobs:
+  app-smoke:
+    name: app — emulator smoke test
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install Android SDK and emulator
+        run: |
+          set -e
+          if ! command -v sdkmanager >/dev/null 2>&1; then
+            export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:$PATH"
+          fi
+          yes | sdkmanager --licenses >/dev/null 2>&1 || true
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "platform-tools" "emulator" \
+            "system-images;android-34;google_apis;x86_64"
+
+      - name: Build debug APK
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug --no-daemon --stacktrace 2>&1 | tee /tmp/smoke-assemble.log
+
+      - name: Relay assemble log on failure
+        if: failure()
+        run: |
+          if [ -f /tmp/smoke-assemble.log ]; then
+            tail -70 /tmp/smoke-assemble.log | sed 's/[[:cntrl:]]//g; s/%/%25/g' | while IFS= read -r line; do echo "::error::$line"; done
+          fi
+
+      - name: Create, boot and test emulator
+        run: |
+          set -Eeuo pipefail
+          export PATH="${ANDROID_HOME}/cmdline-tools/latest/bin:${ANDROID_HOME}/platform-tools:${ANDROID_HOME}/emulator:$PATH"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+
+          relay_file() {
+            local label="$1"
+            local file="$2"
+            if [ -f "$file" ]; then
+              tail -80 "$file" | sed 's/[[:cntrl:]]//g; s/%/%25/g' | \
+                while IFS= read -r line; do echo "::error::$label: $line"; done
+            fi
+          }
+
+          on_err() {
+            local line="$1"
+            local rc=$?
+            trap - ERR
+            echo "::error::Smoke step failed at line ${line} (rc=${rc})"
+            for file in /tmp/kvm.log /tmp/avd-create.log /tmp/avds.log /tmp/avd-files.log /tmp/emulator.log \
+              /tmp/start-splash.log /tmp/start-showcase.log /tmp/start-materials.log /tmp/start-robot.log \
+              /tmp/app.log /tmp/logcat.log /tmp/fatal.log /tmp/uiautomator.log /tmp/uiautomator-pull.log /tmp/um-ids.txt /tmp/um-window.xml; do
+              relay_file "Smoke step failed" "$file"
+            done
+            exit "$rc"
+          }
+          trap 'on_err $LINENO' ERR
+
+          fail_step() {
+            local label="$1"
+            shift
+            echo "::error::$label"
+            for file in "$@"; do
+              relay_file "$label" "$file"
+            done
+            exit 1
+          }
+
+          command -v emulator >/dev/null || fail_step "emulator executable not found"
+          command -v adb >/dev/null || fail_step "adb executable not found"
+          ls -l /dev/kvm > /tmp/kvm.log 2>&1 || true
+          if [ -c /dev/kvm ]; then
+            sudo chmod 666 /dev/kvm || true
+            ls -l /dev/kvm > /tmp/kvm.log
+          fi
+
+          avdmanager delete avd -n um_smoke >/dev/null 2>&1 || true
+          echo no | avdmanager create avd -n um_smoke -k "system-images;android-34;google_apis;x86_64" --force > /tmp/avd-create.log 2>&1
+          avdmanager list avd > /tmp/avds.log 2>&1 || true
+          ls -R "$ANDROID_AVD_HOME" > /tmp/avd-files.log 2>&1 || true
+
+          emulator -avd um_smoke -no-window -no-audio -no-boot-anim -no-snapshot-save \
+            -accel on -gpu swiftshader_indirect -memory 2048 -cores 2 -verbose > /tmp/emulator.log 2>&1 &
+          EMULATOR_PID=$!
+          cleanup() {
+            kill "$EMULATOR_PID" >/dev/null 2>&1 || true
+            adb emu kill >/dev/null 2>&1 || true
+          }
+          trap cleanup EXIT
+
+          BOOTED=""
+          for i in $(seq 1 150); do
+            if ! kill -0 "$EMULATOR_PID" >/dev/null 2>&1; then
+              fail_step "Emulator process exited before boot" /tmp/emulator.log /tmp/kvm.log /tmp/avds.log /tmp/avd-files.log
+            fi
+            BOOTED="$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)"
+            if [ "$BOOTED" = "1" ]; then
+              echo "Emulator booted after ~$((i * 2))s"
+              break
+            fi
+            sleep 2
+          done
+          if [ "$BOOTED" != "1" ]; then
+            fail_step "Emulator failed to boot" /tmp/emulator.log /tmp/kvm.log /tmp/avds.log /tmp/avd-files.log
+          fi
+
+          adb shell settings put global window_animation_scale 0 || true
+          adb shell settings put global transition_animation_scale 0 || true
+          adb shell settings put global animator_duration_scale 0 || true
+          adb install -r app/build/outputs/apk/debug/app-debug.apk || \
+            fail_step "adb install failed" /tmp/emulator.log
+
+          adb shell input keyevent 224 || true
+          adb shell input keyevent 82 || true
+
+          fail_on_fatal() {
+            local label="$1"
+            adb logcat -d -v time > /tmp/app.log
+            if grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|Native crash' /tmp/app.log > /tmp/fatal.log; then
+              fail_step "Fatal error after $label" /tmp/fatal.log /tmp/app.log
+            fi
+          }
+
+          adb logcat -c
+          adb shell am start -W -n com.unitymobile.app/.SplashActivity > /tmp/start-splash.log 2>&1 || {
+            adb logcat -d -v time > /tmp/app.log
+            fail_step "SplashActivity did not start" /tmp/start-splash.log /tmp/app.log
+          }
+          sleep 6
+          pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+          if [ -z "$pid" ]; then
+            adb logcat -d -v time > /tmp/app.log
+            fail_step "App process died after: splash -> menu" /tmp/app.log
+          fi
+          fail_on_fatal "splash -> menu"
+          echo "splash -> menu: alive pid=$pid"
+
+          tap_button() {
+            local resource_id="$1"
+            local label="$2"
+            adb shell uiautomator dump /sdcard/um-window.xml > /tmp/uiautomator.log 2>&1 || \
+              fail_step "uiautomator dump failed before $label" /tmp/uiautomator.log
+            adb pull /sdcard/um-window.xml /tmp/um-window.xml > /tmp/uiautomator-pull.log 2>&1 || \
+              fail_step "could not pull UI hierarchy before $label" /tmp/uiautomator-pull.log
+            local coords
+            coords="$(python3 - "$resource_id" /tmp/um-window.xml <<'PY'
+          import re
+          import sys
+          import xml.etree.ElementTree as ET
+
+          rid = sys.argv[1]
+          try:
+              root = ET.parse(sys.argv[2]).getroot()
+          except Exception as exc:
+              print("failed to parse UI hierarchy:", exc, file=sys.stderr)
+              sys.exit(2)
+
+          seen = []
+          for node in root.iter("node"):
+              resource_id = node.get("resource-id", "")
+              if resource_id:
+                  seen.append(resource_id)
+              if not resource_id.endswith(":id/" + rid):
+                  continue
+              match = re.match(r"\[(\d+),(\d+)\]\[(\d+),(\d+)\]$", node.get("bounds", ""))
+              if not match:
+                  print("element has no/invalid bounds:", node.get("bounds"), file=sys.stderr)
+                  sys.exit(2)
+              left, top, right, bottom = map(int, match.groups())
+              print((left + right) // 2, (top + bottom) // 2)
+              sys.exit(0)
+
+          with open("/tmp/um-ids.txt", "w", encoding="utf-8") as handle:
+              handle.write("\n".join(seen))
+          sys.exit(2)
+          PY
+            )" || fail_step "could not find UI element $label (id=$resource_id)" /tmp/um-window.xml /tmp/uiautomator.log /tmp/um-ids.txt
+            adb shell input tap $coords
+          }
+
+          for demo in cardEditor:editor cardShowcase:showcase cardMaterials:materials cardRobot:robot; do
+            card_id="${demo%%:*}"
+            demo_id="${demo##*:}"
+            if [ "$demo_id" = "robot" ]; then
+              # The editor card pushed the 4th card below the fold — scroll the hub down.
+              SIZE="$(adb shell wm size | tr -d '\r' | sed -n 's/.*Physical size: //p')"
+              W="${SIZE%x*}"; H="${SIZE#*x}"
+              case "$W$H" in (*[!0-9]*|"") W=1080; H=1920;; esac
+              echo "wm size: ${W}x${H} — swiping hub list down"
+              adb shell input swipe $((W / 2)) $((H * 75 / 100)) $((W / 2)) $((H * 25 / 100)) 400 || true
+              sleep 1
+            fi
+            tap_button "$card_id" "$demo_id"
+            sleep 8
+            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+            if [ -z "$pid" ]; then
+              adb logcat -d -v time > /tmp/app.log
+              fail_step "App process died after: demo $demo_id" /tmp/app.log
+            fi
+            fail_on_fatal "demo $demo_id"
+            echo "demo $demo_id: alive pid=$pid"
+            adb shell input keyevent 4
+            sleep 2
+            pid="$(adb shell pidof com.unitymobile.app | tr -d '\r' || true)"
+            if [ -z "$pid" ]; then
+              adb logcat -d -v time > /tmp/app.log
+              fail_step "App process died after: back from $demo_id" /tmp/app.log
+            fi
+            fail_on_fatal "back from $demo_id"
+          done
+
+          adb logcat -d -v time > /tmp/logcat.log
+          if grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|UnityMobile.*FATAL' /tmp/logcat.log > /tmp/fatal.log; then
+            fail_step "Fatal error detected in logcat" /tmp/fatal.log
+          fi
+          echo "Smoke test passed: splash, editor and all demo scenes launched without process death"

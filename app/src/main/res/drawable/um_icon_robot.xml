@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Robot / rig glyph (Skeletal Animation). -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="48dp"
+    android:height="48dp"
+    android:viewportWidth="48"
+    android:viewportHeight="48"
+    android:tint="#F5C542">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M24,3.5 a4.5,4.5 0 1,1 -4.5,4.5 A4.5,4.5 0 0,1 24,3.5 Z M23,16 L19.4,21.2 L21.6,25.4 L18.5,42.5 L13.8,42.5 L13.5,28.9 L9.8,29.4 L9.2,40.4 L4.6,39.6 L5.4,23.4 L9,22.6 L12.6,33 L16.4,20.6 L14.9,13.4 A1.6,1.6 0 0,1 16.4,11.4 L31.6,11.4 A1.6,1.6 0 0,1 33.1,13.4 L31.6,20.6 L35.4,33 L39,22.6 L42.6,23.4 L43.4,39.6 L38.8,40.4 L38.2,29.4 L34.5,28.9 L34.2,42.5 L29.5,42.5 L26.4,25.4 L28.6,21.2 L25,16 Z" />
+</vector>
