@@ -4,13 +4,13 @@
     <string name="tagline">Create without limits</string>
 
     <string name="splash_starting">Starting engine…</string>
-    <string name="splash_engine_line">Unity Mobile Engine 1.0.0 — OpenGL ES 3.0</string>
+    <string name="splash_engine_line">Unity Mobile Engine 1.1.0 — OpenGL ES 3.0</string>
 
     <!-- Main menu / hub -->
     <string name="menu_title">Unity Mobile</string>
     <string name="menu_section_projects">OPEN A SCENE</string>
     <string name="menu_footer_hint">Tap a scene to run it. Drag inside the viewport to orbit the camera, pinch to zoom, tap to interact.</string>
-    <string name="menu_engine_chip">ENGINE 1.0.0</string>
+    <string name="menu_engine_chip">ENGINE 1.1.0</string>
     <string name="menu_render_chip">OpenGL ES 3.0</string>
     <string name="menu_button_settings">Settings</string>
     <string name="menu_button_about">About</string>
@@ -43,14 +43,28 @@
     <string name="settings_clear_crash_desc">Delete crash reports stored in the app cache.</string>
     <string name="settings_clear_done">Crash logs cleared</string>
     <string name="settings_section_engine">ENGINE</string>
-    <string name="settings_engine_version">Unity Mobile Engine 1.0.0</string>
+    <string name="settings_engine_version">Unity Mobile Engine 1.1.0</string>
     <string name="settings_engine_api">API level 1 · RENDER_API OpenGL ES 3.0</string>
     <string name="settings_open_about">About Unity Mobile</string>
 
+    <!-- In-app engine editor -->
+    <string name="editor_back">Close editor</string>
+    <string name="editor_viewport_hint">Tap object to select · drag to orbit · pinch to zoom</string>
+    <string name="editor_selection_none">No selection</string>
+    <string name="editor_active_in_hierarchy">Active in hierarchy</string>
+    <string name="editor_rotate_y">ROTATE Y +15°</string>
+    <string name="editor_cycle_color">CYCLE COLOR</string>
+    <string name="editor_duplicate">DUPLICATE</string>
+    <string name="editor_delete">DELETE</string>
+    <string name="editor_console_clear">CLEAR</string>
+    <string name="editor_card_title">Engine Editor</string>
+    <string name="editor_card_desc">The full in-app editor — live hierarchy, inspector, console and sandbox with real 3D physics. Spawn objects, select with a tap, pause, step and reset the simulation.</string>
+    <string name="editor_card_tag">ENGINE · EDITOR</string>
+
     <!-- About -->
     <string name="about_title">About</string>
-    <string name="about_version_line">Unity Mobile 1.0.0 (API level 1)</string>
-    <string name="about_build_line">Build 100 · OpenGL ES 3.0 · MIT License</string>
+    <string name="about_version_line">Unity Mobile 1.1.0 (API level 1)</string>
+    <string name="about_build_line">Build 110 · OpenGL ES 3.0 · MIT License</string>
     <string name="about_section_engine">ENGINE DIAGNOSTICS</string>
     <string name="about_section_modules">CORE MODULES</string>
     <string name="about_section_licenses">OPEN SOURCE LICENSES</string>

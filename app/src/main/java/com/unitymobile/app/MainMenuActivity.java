@@ -23,7 +23,9 @@ public class MainMenuActivity extends Activity {
         View cardShowcase = findViewById(R.id.cardShowcase);
         View cardMaterials = findViewById(R.id.cardMaterials);
         View cardRobot = findViewById(R.id.cardRobot);
+        View cardEditor = findViewById(R.id.cardEditor);
 
+        cardEditor.setOnClickListener(v -> startActivity(new Intent(this, EditorActivity.class)));
         cardShowcase.setOnClickListener(v -> openDemo(DemoSceneFactory.SHOWCASE));
         cardMaterials.setOnClickListener(v -> openDemo(DemoSceneFactory.MATERIALS));
         cardRobot.setOnClickListener(v -> openDemo(DemoSceneFactory.ROBOT));

@@ -106,7 +106,7 @@ public class EngineDemoActivity extends Activity {
             }
 
             @Override
-            public void onTap() {
+            public void onTap(float x, float y) {
                 DemoScene demo = demoOrNull();
                 if (demo != null && demo.onTap != null) {
                     demo.onTap.run();

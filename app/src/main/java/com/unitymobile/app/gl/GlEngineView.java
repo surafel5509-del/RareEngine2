@@ -22,7 +22,8 @@ public class GlEngineView extends GLSurfaceView {
 
         void onZoom(float zoomFactor);
 
-        void onTap();
+        /** Tap gesture; x/y are in view pixels (top-left origin). */
+        void onTap(float x, float y);
     }
 
     public static final String PREF_MSAA = "msaa4x";
@@ -114,7 +115,7 @@ public class GlEngineView extends GLSurfaceView {
                 long elapsed = event.getEventTime() - downTimeMs;
                 dragging = false;
                 if (totalMove < 14f && elapsed < 280L) {
-                    listener.onTap();
+                    listener.onTap(event.getX(), event.getY());
                 }
                 return true;
             }

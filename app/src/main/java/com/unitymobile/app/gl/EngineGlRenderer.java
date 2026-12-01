@@ -63,6 +63,10 @@ public class EngineGlRenderer implements GLSurfaceView.Renderer {
 
     private float aspect = 1f;
 
+    // Editor play/pause: when paused the scene is rendered but never simulated.
+    private volatile boolean simulationPaused = false;
+    private volatile boolean stepOnce = false;
+
     // Frame statistics.
     private long lastFrameNanos = 0L;
     private float fpsSmoothed = 60f;
@@ -81,6 +85,58 @@ public class EngineGlRenderer implements GLSurfaceView.Renderer {
 
     public void setStatsListener(StatsListener listener) {
         this.statsListener = listener;
+    }
+
+    /** Pause/resume simulation (rendering continues). Editor play/pause button. */
+    public void setSimulationPaused(boolean paused) {
+        simulationPaused = paused;
+    }
+
+    /** True while the simulation is paused. */
+    public boolean isSimulationPaused() {
+        return simulationPaused;
+    }
+
+    /** Advance exactly one frame while paused (editor step button). */
+    public void requestStep() {
+        stepOnce = true;
+    }
+
+    /**
+     * Drop every GPU handle and rebuild the scene from the factory. Must run on the
+     * GL thread — callers use {@code glView.queueEvent(renderer::reloadScene)}.
+     */
+    public void reloadScene() {
+        for (GlMesh mesh : meshGpu.values()) {
+            try {
+                mesh.delete();
+            } catch (RuntimeException ignored) {
+                // Context may be tearing down; GL objects die with it anyway.
+            }
+        }
+        meshGpu.clear();
+        for (Integer handle : textureGpu.values()) {
+            GlTexture.delete(handle);
+        }
+        textureGpu.clear();
+        if (skyDomeMesh != null) {
+            try {
+                skyDomeMesh.delete();
+            } catch (RuntimeException ignored) {
+                // Context may be tearing down.
+            }
+            skyDomeMesh = null;
+        }
+        demo = DemoSceneFactory.create(demoId);
+        scene = demo.scene;
+        loop = new EngineLoop();
+        loop.update(0.0001f); // Pre-warm awake/start before the next presented frame.
+        lastFrameNanos = System.nanoTime();
+        drawCalls = 0;
+        triangles = 0;
+        simulationPaused = false;
+        stepOnce = false;
+        Log.i(TAG, "Scene reloaded: " + scene.getName());
     }
 
     /** The demo scene currently being rendered (created on surface creation). */
@@ -152,7 +208,11 @@ public class EngineGlRenderer implements GLSurfaceView.Renderer {
         lastFrameNanos = now;
         dt = Math.min(Math.max(dt, 0.0001f), 0.1f);
 
-        loop.update(dt);
+        if (!simulationPaused || stepOnce) {
+            loop.update(dt);
+            stepOnce = false;
+        }
+        // Otherwise: render-only frame — Time stays frozen, nothing simulates.
 
         Camera camera = scene.getMainCamera();
         if (camera == null) {

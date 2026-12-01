@@ -36,6 +36,8 @@ public final class DemoSceneFactory {
     public static final String SHOWCASE = "showcase";
     public static final String MATERIALS = "materials";
     public static final String ROBOT = "robot";
+    /** The interactive in-app engine editor sandbox (hierarchy · inspector · console). */
+    public static final String EDITOR = "editor";
 
     private DemoSceneFactory() {
         // Static factory.
@@ -49,6 +51,8 @@ public final class DemoSceneFactory {
                 return buildMaterials(scene);
             case ROBOT:
                 return buildRobot(scene);
+            case EDITOR:
+                return buildEditor(scene);
             case SHOWCASE:
             default:
                 return buildShowcase(scene);
@@ -61,6 +65,8 @@ public final class DemoSceneFactory {
                 return "Material Lab";
             case ROBOT:
                 return "Skeletal Animation";
+            case EDITOR:
+                return "Editor Sandbox";
             default:
                 return "3D Showcase";
         }
@@ -496,6 +502,197 @@ public final class DemoSceneFactory {
             curve.key(t, Quaternion.fromEuler(angle, 0f, 0f));
         }
         return curve;
+    }
+
+    // ==================================================================
+    // Demo 4 — Editor Sandbox
+    // ==================================================================
+
+    private static DemoScene buildEditor(Scene scene) {
+        scene.setSkyboxEnabled(true);
+        scene.setSkyZenith(Color.hex("#1B2A3F"));
+        scene.setSkyHorizon(Color.hex("#7A8B9E"));
+        scene.setBackgroundColor(Color.hex("#0F141B"));
+        scene.setAmbientColor(Color.hex("#4A5058"));
+
+        // Physics host — one per scene; auto-discovers RigidBody3D components.
+        GameObject physics = new GameObject("Physics");
+        physics.addComponent(com.unitymobile.engine.physics.PhysicsWorld.class);
+        scene.addObject(physics);
+
+        GameObject sun = new GameObject("Sun");
+        sun.getTransform().setPosition(new Vector3(8f, 13f, 7f));
+        Light sunLight = sun.addComponent(Light.class);
+        sunLight.setType(Light.LightType.DIRECTIONAL);
+        sunLight.setColor(Color.hex("#FFF1DB"));
+        sunLight.setIntensity(1.1f);
+        scene.addObject(sun);
+
+        // Dark editor grid floor.
+        Mesh floorMesh = PrimitiveFactory.createPlane(1);
+        tileUvs(floorMesh, 9f);
+        Texture2D grid = Texture2D.grid(256, 8, Color.hex("#171A20"), Color.hex("#2E3440"), 2);
+        grid.setWrapMode(Texture2D.WrapMode.Repeat);
+        grid.generateMipmaps();
+        addMeshObject(scene, "Grid Floor", floorMesh,
+                Material.createLitTextured(Color.WHITE, grid, 10f), Vector3.ZERO);
+
+        // Starter props — the editor's own scene is fully editable live.
+        Material pedestal = Material.createLit(Color.hex("#2E3138"));
+        pedestal.setFloat("uShininess", 42f).setFloat("uSpecularStrength", 0.5f);
+        addMeshObject(scene, "Pedestal", PrimitiveFactory.createCylinder(1.05f, 0.7f, 24),
+                pedestal, new Vector3(0f, 0.35f, 0f));
+
+        Material redLit = Material.createLit(Color.hex("#E5484D"));
+        redLit.setFloat("uShininess", 36f);
+        GameObject cube = addMeshObject(scene, "HeroCube",
+                PrimitiveFactory.createCube(), redLit, new Vector3(0f, 1.35f, 0f));
+        cube.getTransform().setLocalScale(new Vector3(1.1f, 1.1f, 1.1f));
+        cube.addComponent(Spin.class).degreesPerSecond = 24f;
+
+        addMeshObject(scene, "ChromeSphere", PrimitiveFactory.createSphere(0.62f),
+                chromeMaterial(Color.hex("#DDE3EE")), new Vector3(-2.6f, 1.42f, 0.6f));
+
+        Material green = Material.createLit(Color.hex("#30A46C"));
+        green.setFloat("uShininess", 52f);
+        addMeshObject(scene, "AccentCapsule", PrimitiveFactory.createCapsule(0.46f, 0.75f, 6, 18),
+                green, new Vector3(2.5f, 0.92f, -0.5f));
+
+        // One live rigid body — drops, bounces, and settles in front of the user.
+        Material amber = Material.createLit(Color.hex("#F5C542"));
+        amber.setFloat("uShininess", 64f);
+        GameObject ball = addMeshObject(scene, "BouncyBall",
+                PrimitiveFactory.createSphere(0.5f), amber, new Vector3(1.6f, 4.2f, 1.2f));
+        com.unitymobile.engine.physics.RigidBody3D ballBody =
+                ball.addComponent(com.unitymobile.engine.physics.RigidBody3D.class);
+        ballBody.setRadius(0.5f);
+        ballBody.setRestitution(0.62f);
+        ballBody.setLinearDamping(0.05f);
+
+        GameObject cameraObject = createCamera(scene, "Main Camera");
+        OrbitCamera orbit = new OrbitCamera(cameraObject, new Vector3(0f, 1.1f, 0f), 28f, 20f, 9.0f);
+
+        DemoScene demo = new DemoScene(EDITOR, "Editor Sandbox",
+                "Tap an object to select · drag to orbit", scene, orbit);
+        demo.hudLabel = () -> "Sandbox · " + scene.getObjectCount() + " objects";
+        return demo;
+    }
+
+    private static Material chromeMaterial(Color base) {
+        Material chrome = Material.createLit(base);
+        chrome.setFloat("uShininess", 128f).setFloat("uSpecularStrength", 1.0f);
+        return chrome;
+    }
+
+    /**
+     * Spawn a primitive into the editor sandbox. Returns the new GameObject (already
+     * added to the scene) or null for an unknown kind. Objects get a fresh material
+     * (never shared) so per-object tint edits in the inspector stay isolated.
+     */
+    public static GameObject spawnPrimitive(Scene scene, String kind) {
+        if (scene == null || kind == null) {
+            return null;
+        }
+        String[] palette = {"#E5484D", "#2F6FED", "#30A46C", "#F5C542", "#8A5CF6", "#22D3EE"};
+        int index = countNamed(scene, prefixFor(kind));
+        Color tint = Color.hex(palette[index % palette.length]);
+        float angle = (index * 137f) % 360f;
+        float radius = 1.6f + (index % 4) * 0.9f;
+        float radians = (float) Math.toRadians(angle);
+        Vector3 position = new Vector3(
+                (float) Math.cos(radians) * radius, 3.2f + (index % 3) * 0.8f,
+                (float) Math.sin(radians) * radius);
+
+        switch (kind) {
+            case "cube": {
+                Material material = Material.createLit(tint);
+                material.setFloat("uShininess", 36f);
+                GameObject obj = addMeshObject(scene, "Cube " + (index + 1),
+                        PrimitiveFactory.createCube(), material, position);
+                obj.getTransform().setLocalScale(new Vector3(0.9f, 0.9f, 0.9f));
+                return obj;
+            }
+            case "sphere": {
+                Material material = Material.createLit(tint);
+                material.setFloat("uShininess", 64f);
+                GameObject obj = addMeshObject(scene, "Sphere " + (index + 1),
+                        PrimitiveFactory.createSphere(0.5f), material, position);
+                com.unitymobile.engine.physics.RigidBody3D body =
+                        obj.addComponent(com.unitymobile.engine.physics.RigidBody3D.class);
+                body.setRadius(0.5f);
+                body.setRestitution(0.6f);
+                return obj;
+            }
+            case "capsule": {
+                Material material = Material.createLit(tint);
+                material.setFloat("uShininess", 48f);
+                return addMeshObject(scene, "Capsule " + (index + 1),
+                        PrimitiveFactory.createCapsule(0.45f, 0.7f, 6, 16), material, position);
+            }
+            case "rock": {
+                Material material = Material.createLit(Color.hex("#6E6A63"));
+                material.setFloat("uShininess", 8f).setFloat("uSpecularStrength", 0.15f);
+                return addMeshObject(scene, "Rock " + (index + 1),
+                        PrimitiveFactory.createRock(0.6f, 1000 + index * 17), material, position);
+            }
+            case "pointlight": {
+                GameObject lightObject = new GameObject("Point Light " + (index + 1));
+                lightObject.getTransform().setPosition(
+                        new Vector3(position.x * 0.5f, 2.6f, position.z * 0.5f));
+                Light light = lightObject.addComponent(Light.class);
+                light.setType(Light.LightType.POINT);
+                light.setColor(tint);
+                light.setIntensity(1.5f);
+                light.setRange(9f);
+                scene.addObject(lightObject);
+                return lightObject;
+            }
+            default:
+                return null;
+        }
+    }
+
+    private static String prefixFor(String kind) {
+        switch (kind) {
+            case "cube":
+                return "Cube";
+            case "sphere":
+                return "Sphere";
+            case "capsule":
+                return "Capsule";
+            case "rock":
+                return "Rock";
+            case "pointlight":
+                return "Point Light";
+            default:
+                return kind;
+        }
+    }
+
+    private static int countNamed(Scene scene, String prefix) {
+        int[] count = {0};
+        scene.walk(obj -> {
+            if (obj.getName().startsWith(prefix)) {
+                count[0]++;
+            }
+        });
+        return count[0];
+    }
+
+    /** Replace the material of a spawned/selected object with a clone of the given tint. */
+    public static void tintObject(GameObject obj, Color color) {
+        if (obj == null) {
+            return;
+        }
+        com.unitymobile.engine.render.MeshRenderer renderer =
+                obj.getComponent(com.unitymobile.engine.render.MeshRenderer.class);
+        if (renderer == null) {
+            return;
+        }
+        Material source = renderer.getMaterial();
+        Material tintCopy = source != null ? source.copy() : Material.createLit(color);
+        tintCopy.setColor("uAlbedoColor", color);
+        renderer.setMaterial(tintCopy);
     }
 
     // ==================================================================

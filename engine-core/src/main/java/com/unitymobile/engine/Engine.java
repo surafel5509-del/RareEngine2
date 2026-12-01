@@ -12,7 +12,7 @@ public final class Engine {
     public static final String NAME = "Unity Mobile";
 
     /** Engine (and product) version. */
-    public static final String VERSION = "1.0.0";
+    public static final String VERSION = "1.1.0";
 
     /** Engine API compatibility level. Incremented on breaking API changes. */
     public static final int API_LEVEL = 1;

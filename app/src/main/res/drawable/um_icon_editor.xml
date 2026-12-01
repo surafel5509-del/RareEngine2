@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Editor layout glyph: sidebar / viewport / inspector panes. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="24dp"
+    android:height="24dp"
+    android:viewportWidth="24"
+    android:viewportHeight="24"
+    android:tint="#E8E9EC">
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M3,5 L21,5 C21.55,5 22,5.45 22,6 L22,18 C22,18.55 21.55,19 21,19 L3,19 C2.45,19 2,18.55 2,18 L2,6 C2,5.45 2.45,5 3,5 Z M4,7 L4,17 L9,17 L9,7 Z M11,7 L11,10.5 L20,10.5 L20,7 Z M11,12.5 L11,17 L20,17 L20,12.5 Z" />
+</vector>

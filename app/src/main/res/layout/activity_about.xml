@@ -133,7 +133,7 @@
                 android:textSize="11.5sp"
                 android:lineSpacingExtra="4dp"
                 android:fontFamily="sans-serif"
-                android:text="engine-core · scene &amp; GameObject/Component lifecycle\nengine-core · math (vectors, quaternions, matrices, frustum)\nengine-core · animation (clips, curves, crossfade, skeletons)\nengine-core · graphics (meshes, sub-meshes, materials, textures)\nengine-core · lighting &amp; 3D rendering pipeline contract\napp · OpenGL ES 3.0 renderer (GLES30) with gradient sky\napp · editor-style demo scenes &amp; dark UI shell" />
+                android:text="engine-core · scene &amp; GameObject/Component lifecycle\nengine-core · math (vectors, quaternions, matrices, frustum, rays)\nengine-core · physics (PhysicsWorld, RigidBody3D — sphere dynamics)\nengine-core · animation (clips, curves, crossfade, skeletons)\nengine-core · graphics (meshes, sub-meshes, materials, textures)\nengine-core · lighting &amp; 3D rendering pipeline contract\napp · OpenGL ES 3.0 renderer (GLES30) with gradient sky\napp · in-app editor (hierarchy, inspector, console, spawn) + demo scenes" />
 
             <!-- Licenses -->
             <TextView

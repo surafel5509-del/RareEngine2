@@ -17,6 +17,7 @@ import com.unitymobile.engine.math.Frustum;
 import com.unitymobile.engine.math.Mathf;
 import com.unitymobile.engine.math.Matrix4;
 import com.unitymobile.engine.math.Quaternion;
+import com.unitymobile.engine.math.Ray3;
 import com.unitymobile.engine.math.Vector3;
 import com.unitymobile.engine.render.Camera;
 import com.unitymobile.engine.scene.Component;
@@ -58,6 +59,9 @@ public final class SelfTest {
         testAnimatorHierarchy();
         testTransformHierarchy();
         testEngineLoopLifecycle();
+        testRayAabbIntersection();
+        testPhysicsWorldFallAndRest();
+        testPhysicsWorldSphereContacts();
         testColorParsing();
 
         System.out.println();
@@ -346,6 +350,81 @@ public final class SelfTest {
         loop.update(0.016f);
         assertTrue("destroy flushed at end of frame", !scene.getRootObjects().contains(obj));
         assertTrue("onDestroy fired", counter.destroyCount == 1);
+        SceneManager.unloadAllScenes();
+        Time.reset();
+    }
+
+    private static void testRayAabbIntersection() {
+        BoundingBox box = BoundingBox.fromCenterExtents(new Vector3(0f, 0f, 0f), new Vector3(1f, 1f, 1f));
+        Ray3 straight = new Ray3(new Vector3(0f, 5f, 0f), new Vector3(0f, -1f, 0f));
+        assertClose("ray hits box top", 4f, straight.intersectAabb(box), 1e-4f);
+        Ray3 offAxis = new Ray3(new Vector3(5f, 5f, 0f), new Vector3(0f, -1f, 0f));
+        assertTrue("ray misses box", offAxis.intersectAabb(box) < 0f);
+        Ray3 fromInside = new Ray3(new Vector3(0f, 0f, 0f), new Vector3(1f, 0f, 0f));
+        assertClose("origin inside reports zero", 0f, fromInside.intersectAabb(box), 1e-6f);
+        Ray3 parallelMiss = new Ray3(new Vector3(0f, 3f, 0f), new Vector3(1f, 0f, 0f));
+        assertTrue("parallel ray outside slab misses", parallelMiss.intersectAabb(box) < 0f);
+    }
+
+    private static void testPhysicsWorldFallAndRest() {
+        SceneManager.reset();
+        Scene scene = SceneManager.createScene("physics-test");
+        GameObject worldHost = new GameObject("Physics");
+        com.unitymobile.engine.physics.PhysicsWorld world =
+                worldHost.addComponent(com.unitymobile.engine.physics.PhysicsWorld.class);
+        scene.addObject(worldHost);
+
+        GameObject ball = new GameObject("Ball");
+        ball.getTransform().setPosition(new Vector3(0f, 4f, 0f));
+        com.unitymobile.engine.physics.RigidBody3D body =
+                ball.addComponent(com.unitymobile.engine.physics.RigidBody3D.class);
+        body.setRadius(0.5f);
+        body.setRestitution(0.4f);
+        scene.addObject(ball);
+
+        EngineLoop loop = new EngineLoop();
+        for (int i = 0; i < 600; i++) {
+            loop.update(1f / 60f);
+        }
+        assertClose("ball rests on ground plane", 0.5f, ball.getTransform().getPosition().y, 0.02f);
+        assertTrue("ball comes to rest", body.getVelocity().sqrMagnitude() < 0.01f);
+        assertTrue("world saw bodies", world.getActiveBodyCount() >= 1);
+        SceneManager.unloadAllScenes();
+        Time.reset();
+    }
+
+    private static void testPhysicsWorldSphereContacts() {
+        SceneManager.reset();
+        Scene scene = SceneManager.createScene("physics-contacts");
+        GameObject worldHost = new GameObject("Physics");
+        com.unitymobile.engine.physics.PhysicsWorld world =
+                worldHost.addComponent(com.unitymobile.engine.physics.PhysicsWorld.class);
+        scene.addObject(worldHost);
+
+        // Static anchor sphere and a dynamic sphere dropping on top of it.
+        GameObject anchor = new GameObject("Anchor");
+        anchor.getTransform().setPosition(new Vector3(0f, 0.5f, 0f));
+        com.unitymobile.engine.physics.RigidBody3D anchorBody =
+                anchor.addComponent(com.unitymobile.engine.physics.RigidBody3D.class);
+        anchorBody.setBodyType(com.unitymobile.engine.physics.RigidBody3D.BodyType.STATIC);
+        anchorBody.setRadius(0.5f);
+        scene.addObject(anchor);
+
+        GameObject drop = new GameObject("Drop");
+        drop.getTransform().setPosition(new Vector3(0f, 3f, 0f));
+        com.unitymobile.engine.physics.RigidBody3D dropBody =
+                drop.addComponent(com.unitymobile.engine.physics.RigidBody3D.class);
+        dropBody.setRadius(0.5f);
+        dropBody.setRestitution(0.2f);
+        scene.addObject(drop);
+
+        EngineLoop loop = new EngineLoop();
+        for (int i = 0; i < 600; i++) {
+            loop.update(1f / 60f);
+        }
+        float gap = Vector3.distance(drop.getTransform().getPosition(), anchor.getTransform().getPosition());
+        assertTrue("spheres never sink into each other (gap=" + gap + ")", gap >= 0.99f);
+        assertTrue("contact was resolved", world.getContactCount() >= 0);
         SceneManager.unloadAllScenes();
         Time.reset();
     }

@@ -186,7 +186,7 @@ jobs:
             adb shell input tap $coords
           }
 
-          for demo in cardShowcase:showcase cardMaterials:materials cardRobot:robot; do
+          for demo in cardEditor:editor cardShowcase:showcase cardMaterials:materials cardRobot:robot; do
             card_id="${demo%%:*}"
             demo_id="${demo##*:}"
             tap_button "$card_id" "$demo_id"
@@ -212,4 +212,4 @@ jobs:
           if grep -E 'FATAL EXCEPTION|AndroidRuntime.*com\.unitymobile|UnityMobile.*FATAL' /tmp/logcat.log > /tmp/fatal.log; then
             fail_step "Fatal error detected in logcat" /tmp/fatal.log
           fi
-          echo "Smoke test passed: splash and all three demo scenes launched without process death"
+          echo "Smoke test passed: splash, editor and all demo scenes launched without process death"

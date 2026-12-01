@@ -14,17 +14,17 @@ shipped in the repository**.
 
 | Pillar | What you get |
 | --- | --- |
-| **Engine core** (`engine-core`) | Pure Java 17, no Android dependencies — math (vectors, quaternions, matrices, frustum), scene graph with a Unity-like `GameObject`/`Component` lifecycle, animation (curves, clips, crossfade blending, biped skeletons), graphics data (meshes, sub-meshes, materials, procedural textures, mipmaps, atlases). |
-| **Renderer** (`app/gl`) | OpenGL ES 3.0 via GLES30 — gradient sky dome, lit (Blinn-Phong) / unlit / GPU-skinned shader paths, opaque→transparent sort, blob contact shadows, frame statistics. |
-| **Editor-style shell** (`app`) | Dark UI inspired by the Unity 6 editor chrome: branded splash → project hub → fullscreen viewport with HUD, settings and about surfaces, global crash reporting. |
-| **Demos** | Three procedural scenes — **3D Showcase**, **Material Lab**, **Skeletal Animation** (authored Idle / March / Wave clips with blended crossfades) — built with the same public engine APIs you would use. |
+| **Engine core** (`engine-core`) | Pure Java 17, no Android dependencies — math (vectors, quaternions, matrices, frustum, rays & AABB picking), scene graph with a Unity-like `GameObject`/`Component` lifecycle, animation (curves, clips, crossfade blending, biped skeletons), graphics data (meshes, sub-meshes, materials, procedural textures, mipmaps, atlases), and a deterministic **3D physics system** (gravity, sphere rigid bodies, contacts, sleeping). |
+| **Renderer** (`app/gl`) | OpenGL ES 3.0 via GLES30 — gradient sky dome, lit (Blinn-Phong) / unlit / GPU-skinned shader paths, opaque→transparent sort, blob contact shadows, frame statistics, and editor **play/pause/step** simulation control. |
+| **Editor-style shell** (`app`) | Dark UI inspired by the Unity 6 editor chrome: branded splash → project hub → fullscreen viewport with HUD, or straight into the **in-app editor**: live hierarchy, inspector (transform / material / components), engine console, spawn menu — with play / pause / step / reset on the live scene. |
+| **Demos** | Three procedural scenes — **3D Showcase**, **Material Lab**, **Skeletal Animation** (authored Idle / March / Wave clips with blended crossfades) — plus the **Editor Sandbox**, a fully editable open scene with live physics. |
 
 ---
 
 ## 📱 Screenshots & flow
 
 Cold start lands on the **Unity Mobile splash** (mark, wordmark, tagline), then the
-**hub**: three scene cards, an engine/render chip row, and a bottom action bar
+**hub**: scene cards (editor first, then the three demos), an engine/render chip row, and a bottom action bar
 (Settings · About). Tapping a scene opens the **demo viewport** — drag to orbit,
 pinch to zoom, tap to interact — with a translucent HUD (close, scene title,
 reset camera, FPS / draw-call / triangle overlay, dynamic mode chip).
@@ -37,7 +37,8 @@ reset camera, FPS / draw-call / triangle overlay, dynamic mode chip).
 UnityMobile/
 ├─ engine-core/                 # Pure Java engine — no Android imports
 │  └─ com.unitymobile.engine
-│     ├─ math/                  # Vector2/3, Quaternion, Matrix4, Frustum, Plane, …
+│     ├─ math/                  # Vector2/3, Quaternion, Matrix4, Frustum, Plane, Ray3 (AABB intersect), …
+│     ├─ physics/               # PhysicsWorld (deterministic sphere dynamics) + RigidBody3D
 │     ├─ scene/                 # GameObject, Component, Transform, Scene, SceneManager, EngineLoop
 │     ├─ animation/             # AnimationClip, curves, Animator (hierarchy + GPU skinning), Skeleton
 │     ├─ graphics/              # Mesh (+SubMesh, skinning), Material, Texture2D (+ procedural factories), PrimitiveFactory, TextureAtlas, MipmapGenerator, ObjLoader
@@ -46,10 +47,11 @@ UnityMobile/
 ├─ app/                         # Android shell — GLES3 renderer + dark UI
 │  ├─ assets/shaders/           # GLSL ES 3.00: Lit, LitSkinned, Unlit, Sky (.vert/.frag)
 │  └─ java/com/unitymobile/app/
-│     ├─ SplashActivity · MainMenuActivity · EngineDemoActivity · SettingsActivity · AboutActivity · CrashHandler
-│     ├─ gl/                    # EngineGlRenderer, GlEngineView, GlProgram, GlMesh, GlTexture, ShaderAssets
-│     └─ demos/                 # DemoSceneFactory (3 procedural demos), OrbitCamera, RobotController, Spin
-└─ .github/workflows/ci.yml     # engine self-test + debug APK build
+│     ├─ SplashActivity · MainMenuActivity · EditorActivity · EngineDemoActivity · SettingsActivity · AboutActivity · CrashHandler
+│     ├─ gl/                    # EngineGlRenderer (play/pause/step + scene reload), GlEngineView, GlProgram, GlMesh, GlTexture, ShaderAssets
+│     ├─ util/                  # InMemoryLog (console ring buffer)
+│     └─ demos/                 # DemoSceneFactory (4 scenes incl. editor sandbox), OrbitCamera, RobotController, Spin
+└─ .github/workflows/           # ci.yml (engine self-test + debug APK) · smoke.yml (emulator: menu → editor + demos)
 ```
 
 **Design conventions** — right-handed, Y-up world; camera/forward = local **−Z**;
@@ -80,10 +82,11 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ---
 
-## 🎬 The three demo scenes
+## 🎬 The four scenes
 
 | Scene | What to look for |
 | --- | --- |
+| **ENGINE · Editor** | The full in-app editor: hierarchy panel, live inspector, engine console, spawn menu (Cube / Sphere / Capsule / Rock / Point Light), tap-to-select in the viewport, play / pause / step / reset, and a bouncy-ball rigid body on a real physics solver. |
 | **DEMO_01 · 3D Showcase** | Gradient sky dome, key-light Blinn-Phong shading, procedural grass (noise texture, tiled UVs), stone pedestal, spinning hero cube, accent capsules, rock, blob contact shadows. |
 | **DEMO_02 · Material Lab** | Dark showroom, grid-panel floor, three pedestals: Polished Chrome vs Weathered Stone vs a preset-cycled sphere (Chrome → Stone → Neon Circuit → Hazard Check) with a UV-tiled neon grid texture. |
 | **DEMO_03 · Skeletal Animation** | Procedurally rigged biped (pelvis/spine/chest/head/arms/legs) driven by authored **Idle**, **March** and **Wave** clips. Tap to cycle modes — crossfade blending is visible live in the HUD chip. |
@@ -93,6 +96,9 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 ## 🧱 Engine feature map (selected)
 
 - **Scene graph** — `GameObject` + `Component` lifecycle (`awake → onEnable → start → update → lateUpdate → onDisable → onDestroy`), tag/layer, pre-order `walk()`, instantiate-with-component-copy.
+- **Physics** — deterministic `PhysicsWorld` (semi-implicit Euler, sphere-vs-sphere impulses, positional de-penetration, ground plane, sleep) driving `RigidBody3D` components; honours `Time.timeScale` so the editor's pause/step buttons freeze or single-step the simulation.
+- **Picking** — `Ray3.intersectAabb` + world-space mesh bounds give tap-to-select in the editor viewport; transparent decals are excluded.
+- **In-app editor** — `EditorActivity`: live hierarchy (indented tree, CAM/LIGHT/BODY/SIM tags), inspector (transform readouts, nudge/rotate/scale, material swatch + color cycling, component list), engine console (`InMemoryLog` ring buffer), spawn menu, undo-free scene reset.
 - **Animation** — `AnimationClip` builders (`position/rotation/scale` path-bound channels), smoothstep-crossfaded clip blending, `Skeleton` bind poses, GPU palette export (`uBones[48]`, ≤ 48 bones), hierarchy mode for bone-node rigs.
 - **Textures** — RGBA8 `Texture2D` with mip chain generation, anisotropic filtering, wrap/filter modes, plus procedural factories: `noise`, `grid`, `checkerboard`, `radialGradient`; `TextureAtlas` bin packing; `MipmapGenerator` box filter; `ObjLoader`.
 - **Materials & shaders** — `Material` (Lit / LitSkinned / Unlit) with float/color/texture slots; shaders live in `app/src/main/assets/shaders/` and are authored in GLSL ES 3.00.

@@ -38,6 +38,12 @@
             android:theme="@style/Theme.UnityMobile.Fullscreen" />
 
         <activity
+            android:name=".EditorActivity"
+            android:exported="false"
+            android:screenOrientation="landscape"
+            android:theme="@style/Theme.UnityMobile.Fullscreen" />
+
+        <activity
             android:name=".SettingsActivity"
             android:exported="false" />
 

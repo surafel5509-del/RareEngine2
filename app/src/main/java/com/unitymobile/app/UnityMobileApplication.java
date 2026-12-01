@@ -17,22 +17,7 @@ public final class UnityMobileApplication extends Application {
         CrashHandler.getInstance().registerGlobal(this);
         CrashHandler.getInstance().registerPart(this);
 
-        com.unitymobile.engine.util.Log.setSink(new com.unitymobile.engine.util.Log.Sink() {
-            @Override
-            public void d(String tag, String message) {
-                Log.d(TAG + "/" + tag, message);
-            }
-
-            @Override
-            public void w(String tag, String message) {
-                Log.w(TAG + "/" + tag, message);
-            }
-
-            @Override
-            public void e(String tag, String message) {
-                Log.e(TAG + "/" + tag, message);
-            }
-        });
+        com.unitymobile.app.util.InMemoryLog.install();
         Log.d(TAG, com.unitymobile.engine.Engine.describe());
     }
 }
